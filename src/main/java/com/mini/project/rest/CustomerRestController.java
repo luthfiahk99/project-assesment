@@ -5,9 +5,6 @@ import com.mini.project.dto.customer.InsertCustomerDTO;
 import com.mini.project.dto.customer.UpdateCustomerDTO;
 import com.mini.project.dto.trainer.InsertTrainerDTO;
 import com.mini.project.dto.trainer.UpdateTrainerDTO;
-import com.mini.project.entity.Course;
-import com.mini.project.entity.Customer;
-import com.mini.project.entity.Trainer;
 import com.mini.project.repository.CourseRepository;
 import com.mini.project.service.CourseService;
 import com.mini.project.service.CustomerService;
@@ -19,6 +16,9 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 import java.util.List;
+import java.util.stream.Collectors;
+import com.mini.project.dto.customer.CustomerResponseDTO;
+import com.mini.project.dto.course.CourseResponseDTO;
 
 @RestController
 @RequestMapping("/api/customer")
@@ -32,32 +32,42 @@ public class CustomerRestController {
 
     @PostMapping
     public ResponseEntity<Object> post(@RequestBody InsertCustomerDTO dto,
-                                       BindingResult bindingResult){
-        try{
-            if(!bindingResult.hasErrors()){
+            BindingResult bindingResult) {
+        try {
+            if (!bindingResult.hasErrors()) {
                 dto.setId(0l);
                 Long respondId = customerService.insertCustomer(dto);
                 dto.setId(respondId);
                 return ResponseEntity.status(HttpStatus.CREATED).body(dto);
             } else {
-                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body("Validation Failed, Http Request Body is not validated.");
+                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                        .body("Validation Failed, Http Request Body is not validated.");
             }
-        } catch (Exception exception){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("There is a run-time error on the server.");
+        } catch (Exception exception) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("There is a run-time error on the server.");
         }
     }
 
-    @GetMapping(value ={
+    @GetMapping(value = {
             "",
-            "/{page}"})
+            "/{page}" })
     public ResponseEntity<Object> get(@PathVariable(required = false) Integer page,
-                                      @RequestParam(defaultValue = "") String fullName){
+            @RequestParam(defaultValue = "") String fullName) {
         page = (page == null) ? 1 : page;
-        try{
-            List<Customer> customers = customerService.getCustomers(page, fullName);
-            return ResponseEntity.status(HttpStatus.OK).body(customers);
-        } catch (Exception exception){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("There is a run-time error on the server.");
+        try {
+            List<CustomerResponseDTO> dtos = customerService.getCustomers(page, fullName)
+                    .stream()
+                    .map(customer -> new CustomerResponseDTO(
+                            customer.getId(),
+                            customer.getFirstName(),
+                            customer.getLastName(),
+                            customer.getPhone()))
+                    .collect(Collectors.toList());
+            return ResponseEntity.status(HttpStatus.OK).body(dtos);
+        } catch (Exception exception) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("There is a run-time error on the server.");
         }
     }
 
@@ -67,53 +77,64 @@ public class CustomerRestController {
             UpdateCustomerDTO dto = customerService.getUpdateCustomer(id);
             return ResponseEntity.status(HttpStatus.OK).body(dto);
         } catch (Exception exception) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("There is a run-time error on the server.");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("There is a run-time error on the server.");
         }
     }
 
     @PutMapping
     public ResponseEntity<Object> put(@Valid @RequestBody UpdateCustomerDTO dto,
-                                      BindingResult bindingResult){
-        try{
-            if(!bindingResult.hasErrors()){
+            BindingResult bindingResult) {
+        try {
+            if (!bindingResult.hasErrors()) {
                 customerService.updateCustomer(dto);
                 return ResponseEntity.status(HttpStatus.OK).body(dto);
             } else {
-                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body("Validation Failed, Http Request Body is not validated.");
+                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                        .body("Validation Failed, Http Request Body is not validated.");
             }
-        }catch (Exception exception){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("There is a run-time error on the server.");
+        } catch (Exception exception) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("There is a run-time error on the server.");
         }
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Object> delete(@PathVariable(required = true) Long id){
-        try{
-//            Customer customer = customerService.getById(id);
+    public ResponseEntity<Object> delete(@PathVariable(required = true) Long id) {
+        try {
+            // Customer customer = customerService.getById(id);
             customerService.deleteById(id);
             return ResponseEntity.status(HttpStatus.OK).body(id);
-        }catch (Exception exception){
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("There is a run-time error on the server.");
+        } catch (Exception exception) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("There is a run-time error on the server.");
         }
     }
 
     @PostMapping(value = "/detail")
     public ResponseEntity<Object> postDetail(@RequestBody AssignCourseDTO dto,
-                                             BindingResult bindingResult){
+            BindingResult bindingResult) {
 
-        if(!bindingResult.hasErrors()){
+        if (!bindingResult.hasErrors()) {
             customerService.assignCourse(dto);
             return ResponseEntity.status(HttpStatus.CREATED).body(dto);
         } else {
-            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body("Validation Failed, Http Request Body is not validated.");
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                    .body("Validation Failed, Http Request Body is not validated.");
         }
     }
 
     @GetMapping("/detail/{id}")
-    public ResponseEntity<Object> getDetail(@PathVariable(required = true) Long id){
+    public ResponseEntity<Object> getDetail(@PathVariable(required = true) Long id) {
 
-        List<Course> customerCourse = customerService.getCourseGridByCustomer(id);
+        List<CourseResponseDTO> dtos = customerService.getCourseGridByCustomer(id)
+                .stream()
+                .map(course -> new CourseResponseDTO(
+                        course.getId(),
+                        course.getSport(),
+                        course.getPrice()))
+                .collect(Collectors.toList());
 
-        return new ResponseEntity<>(customerCourse, HttpStatus.OK);
+        return new ResponseEntity<>(dtos, HttpStatus.OK);
     }
 }
